@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Internship Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#080c14;--surface:#0f1623;--surface2:#161f30;--surface3:#1c2840;
+--border:#1e2d45;--border2:#253450;
+--accent:#38bdf8;--accent2:#818cf8;--accent3:#34d399;--warn:#fb923c;--danger:#f87171;--rose:#fb7185;
+--text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;
+--r:14px;--shadow:0 8px 40px rgba(0,0,0,0.5);
+}
+
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ─── TOAST ─── */
+#toast{position:fixed;top:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast-item{padding:12px 18px;border-radius:10px;font-size:13.5px;font-weight:500;animation:toastIn .3s ease;display:flex;align-items:center;gap:8px;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,0.4)}
+.toast-success{background:#0f2e22;border:1px solid rgba(52,211,153,0.3);color:var(--accent3)}
+.toast-error{background:#2e0f0f;border:1px solid rgba(248,113,113,0.3);color:var(--danger)}
+.toast-info{background:#0f1e35;border:1px solid rgba(56,189,248,0.3);color:var(--accent)}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+/* ─── LOADER ─── */
+.loader{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,0.2);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.page-loader{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9998;flex-direction:column;gap:16px}
+.page-loader .big-loader{width:40px;height:40px;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+
+/* ─── AUTH ─── */
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.auth-bg{position:absolute;inset:0;pointer-events:none}
+.auth-bg::before{content:'';position:absolute;width:700px;height:700px;border-radius:50%;background:radial-gradient(circle,rgba(56,189,248,0.055) 0%,transparent 65%);top:-200px;left:-200px}
+.auth-bg::after{content:'';position:absolute;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(129,140,248,0.055) 0%,transparent 65%);bottom:-150px;right:-100px}
+.grid-bg{position:absolute;inset:0;background-image:linear-gradient(rgba(56,189,248,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,0.03) 1px,transparent 1px);background-size:40px 40px}
+
+.auth-box{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:44px 40px;width:400px;position:relative;z-index:1;box-shadow:0 32px 80px rgba(0,0,0,0.6);animation:fadeUp .45s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+
+.auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:36px}
+.brand-orb{width:44px;height:44px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;box-shadow:0 8px 20px rgba(56,189,248,0.25)}
+.brand-txt h1{font-family:'Playfair Display',serif;font-size:19px;line-height:1.15}
+.brand-txt small{font-size:11px;color:var(--text3);letter-spacing:0.04em;font-weight:400}
+
+.auth-title{font-family:'Playfair Display',serif;font-size:28px;margin-bottom:4px}
+.auth-sub{color:var(--text3);font-size:13.5px;margin-bottom:28px}
+
+.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:4px}
+.role-card{padding:20px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);cursor:pointer;text-align:center;transition:all .2s;position:relative;overflow:hidden}
+.role-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(56,189,248,0.06),rgba(129,140,248,0.06));opacity:0;transition:opacity .2s}
+.role-card:hover::before{opacity:1}
+.role-card:hover{border-color:rgba(56,189,248,0.35);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.3)}
+.role-icon{font-size:32px;margin-bottom:10px;display:block}
+.role-name{font-weight:600;font-size:14px;display:block;margin-bottom:3px}
+.role-desc{font-size:11.5px;color:var(--text3);display:block}
+
+.fld{margin-bottom:18px}
+.fld label{display:block;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);margin-bottom:7px}
+.fld input{width:100%;padding:12px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s}
+.fld input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,0.1)}
+
+.btn-primary{width:100%;padding:13px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:.02em;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(56,189,248,0.25)}
+.btn-primary:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.btn-ghost{width:100%;padding:11px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;margin-top:10px;transition:all .2s}
+.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+
+.auth-link{text-align:center;font-size:13px;color:var(--text3);margin-top:16px}
+.auth-link a{color:var(--accent);cursor:pointer;font-weight:500;text-decoration:none}
+.auth-link a:hover{text-decoration:underline}
+
+.hidden{display:none!important}
+
+/* ─── APP SHELL ─── */
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* Sidebar */
+.sidebar{width:248px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:20px 14px;flex-shrink:0;transition:width .3s}
+.sb-brand{display:flex;align-items:center;gap:10px;padding:0 8px 22px;border-bottom:1px solid var(--border);margin-bottom:18px}
+.sb-orb{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.sb-title{font-family:'Playfair Display',serif;font-size:15px;line-height:1.2}
+.sb-title small{display:block;font-family:'DM Sans',sans-serif;font-size:11px;color:var(--text3);font-weight:400}
+
+.nav-section{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);padding:0 10px 8px}
+.nav-btn{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:1px solid transparent;background:transparent;color:var(--text2);cursor:pointer;border-radius:10px;transition:all .15s;font-family:'DM Sans',sans-serif;font-size:13.5px;font-weight:500;margin-bottom:2px;text-align:left}
+.nav-ic{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;background:var(--surface2);flex-shrink:0;transition:all .15s}
+.nav-btn:hover{color:var(--text);background:var(--surface2)}
+.nav-btn:hover .nav-ic{background:var(--surface3)}
+.nav-btn.active{color:var(--accent);background:rgba(56,189,248,0.07);border-color:rgba(56,189,248,0.15)}
+.nav-btn.active .nav-ic{background:rgba(56,189,248,0.15)}
+
+.sb-bottom{margin-top:auto;border-top:1px solid var(--border);padding-top:14px}
+.sb-user{display:flex;align-items:center;gap:10px;padding:10px 10px;margin-bottom:4px;background:var(--surface2);border-radius:10px}
+.sb-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent2),var(--rose));display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:#fff;flex-shrink:0}
+.sb-uname{font-size:13px;font-weight:600;line-height:1.2}
+.sb-urole{font-size:11px;color:var(--text3);text-transform:capitalize}
+
+/* Main */
+.main{flex:1;overflow:auto;background:var(--bg);padding:32px 36px}
+.main::-webkit-scrollbar{width:5px}
+.main::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* Page header */
+.ph{margin-bottom:28px;display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.ph-left h2{font-family:'Playfair Display',serif;font-size:30px;margin-bottom:3px}
+.ph-left p{color:var(--text3);font-size:14px}
+
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:24px;margin-bottom:20px}
+.card-title{font-family:'Playfair Display',serif;font-size:19px;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;cursor:default}
+.stat::after{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;border-radius:50%;opacity:.07}
+.stat.blue::after{background:var(--accent)}
+.stat.green::after{background:var(--accent3)}
+.stat.orange::after{background:var(--warn)}
+.stat:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(0,0,0,0.4)}
+.stat-lbl{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+.stat-val{font-family:'Playfair Display',serif;font-size:40px;line-height:1}
+.stat.blue .stat-val{color:var(--accent)}
+.stat.green .stat-val{color:var(--accent3)}
+.stat.orange .stat-val{color:var(--warn)}
+.stat-change{font-size:12px;color:var(--text3);margin-top:6px}
+
+/* Form */
+.fg{margin-bottom:16px}
+.fg label{display:block;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+.fg input,.fg select,.fg textarea{width:100%;padding:11px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,0.08)}
+.fg select option{background:var(--surface)}
+.fg textarea{resize:vertical;min-height:120px;line-height:1.6}
+
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.span2{grid-column:span 2}
+
+.btn-add{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:13.5px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-add:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(56,189,248,0.2)}
+.btn-add:disabled{opacity:.6;cursor:not-allowed;transform:none}
+
+.btn-sm{padding:6px 13px;border-radius:7px;border:none;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-edit{background:rgba(56,189,248,0.1);color:var(--accent)}.btn-edit:hover{background:rgba(56,189,248,0.2)}
+.btn-del{background:rgba(248,113,113,0.1);color:var(--danger);margin-left:6px}.btn-del:hover{background:rgba(248,113,113,0.2)}
+
+/* Search */
+.search-row{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.search-box{position:relative;flex:1;min-width:200px}
+.search-box input{width:100%;padding:10px 14px 10px 38px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .2s}
+.search-box input:focus{border-color:var(--accent)}
+.search-box::before{content:'🔍';position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:13px;pointer-events:none}
+
+/* Table */
+.tbl-wrap{border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead tr{background:var(--surface2)}
+th{padding:12px 16px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);text-align:left}
+td{padding:12px 16px;font-size:13.5px;border-top:1px solid var(--border);color:var(--text)}
+tbody tr{background:var(--surface);transition:background .15s}
+tbody tr:hover{background:var(--surface2)}
+.empty-row td{text-align:center;color:var(--text3);padding:32px;font-style:italic}
+
+/* Badge */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.badge-green{background:rgba(52,211,153,0.1);color:var(--accent3);border:1px solid rgba(52,211,153,0.2)}
+.badge-orange{background:rgba(251,146,60,0.1);color:var(--warn);border:1px solid rgba(251,146,60,0.2)}
+
+/* Quiz */
+.q-filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.q-filters input{flex:1;min-width:180px;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none}
+.q-filters input:focus{border-color:var(--accent)}
+.q-filters select{padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;min-width:160px}
+
+.q-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--r);padding:18px;margin-bottom:10px;transition:border-color .2s}
+.q-card:hover{border-color:rgba(56,189,248,0.2)}
+.q-meta{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:7px}
+.q-text{font-size:15px;font-weight:600;margin-bottom:12px;line-height:1.45}
+.q-ans{background:rgba(56,189,248,0.05);border:1px solid rgba(56,189,248,0.12);border-radius:9px;padding:12px;font-size:13.5px;color:var(--text2);margin-bottom:12px;line-height:1.55}
+.q-btns{display:flex;gap:8px}
+.qb{padding:7px 14px;border-radius:7px;border:none;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+.qb-show{background:rgba(56,189,248,0.1);color:var(--accent)}.qb-show:hover{background:rgba(56,189,248,0.2)}
+.qb-mark{background:rgba(52,211,153,0.1);color:var(--accent3)}.qb-mark:hover{background:rgba(52,211,153,0.2)}
+.qb-mark.done{background:rgba(52,211,153,0.2);opacity:.6;cursor:not-allowed}
+
+.daily-box{background:linear-gradient(135deg,rgba(56,189,248,0.06),rgba(129,140,248,0.06));border:1px solid rgba(56,189,248,0.18);border-radius:var(--r);padding:22px;margin:22px 0}
+.daily-box h3{font-family:'Playfair Display',serif;font-size:19px;margin-bottom:14px}
+.daily-q{font-weight:600;font-size:15px;margin-bottom:10px}
+.daily-a{color:var(--text2);font-size:14px;line-height:1.6}
+
+.prog-wrap{margin-top:8px}
+.prog-label{display:flex;justify-content:space-between;font-size:13px;color:var(--text3);margin-bottom:8px}
+progress{width:100%;height:8px;-webkit-appearance:none;border-radius:4px}
+progress::-webkit-progress-bar{background:var(--surface2);border-radius:4px}
+progress::-webkit-progress-value{background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:4px;transition:width .4s ease}
+
+/* Profile */
+.prof-layout{display:grid;grid-template-columns:160px 1fr;gap:28px;align-items:start}
+.prof-photo{text-align:center}
+.avatar-ring{width:110px;height:110px;border-radius:50%;border:3px solid var(--accent);object-fit:cover;display:block;margin:0 auto 12px}
+.avatar-placeholder{width:110px;height:110px;border-radius:50%;background:var(--surface2);border:3px dashed var(--border2);display:flex;align-items:center;justify-content:center;font-size:42px;margin:0 auto 12px;cursor:pointer;transition:border-color .2s}
+.avatar-placeholder:hover{border-color:var(--accent)}
+
+/* Calendar */
+.cal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px}
+.cal-result{margin-top:14px;background:rgba(52,211,153,0.05);border:1px solid rgba(52,211,153,0.2);border-radius:10px;padding:14px 18px;font-size:14px;color:var(--text2);line-height:2}
+
+/* Notice */
+.notice-area{background:rgba(251,146,60,0.05);border:1px solid rgba(251,146,60,0.2);border-radius:10px;padding:16px;font-size:14px;color:var(--text2);line-height:1.7;white-space:pre-wrap;min-height:48px}
+
+/* Divider */
+.divider{height:1px;background:var(--border);margin:22px 0}
+
+/* View only */
+.view-only{font-size:12px;color:var(--text3);font-style:italic}
+
+/* API badge */
+.api-tag{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.25);border-radius:20px;font-size:11px;font-weight:600;color:var(--accent3)}
+.api-dot{width:7px;height:7px;background:var(--accent3);border-radius:50%;animation:pulse2 1.5s ease-in-out infinite}
+@keyframes pulse2{0%,100%{opacity:1}50%{opacity:.4}}
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+<div id="pageLoader" class="page-loader"><div class="big-loader"></div><span style="color:var(--text3);font-size:13px">Loading...</span></div>
+
+<!-- ROLE SELECT -->
+<div id="rolePage" class="auth-wrap hidden">
+<div class="auth-bg"><div class="grid-bg"></div></div>
+<div class="auth-box">
+<div class="auth-brand">
+<div class="brand-orb">🎓</div>
+<div class="brand-txt"><h1>Internship Tracker</h1><small>Full Stack Platform</small></div>
+</div>
+<div class="auth-title">Welcome back</div>
+<p class="auth-sub">Choose how you'd like to sign in</p>
+<div class="role-grid">
+<div class="role-card" onclick="showStudentLogin()">
+<span class="role-icon">👤</span>
+<span class="role-name">Student</span>
+<span class="role-desc">Track & manage internships</span>
+</div>
+<div class="role-card" onclick="showAdminLogin()">
+<span class="role-icon">🔑</span>
+<span class="role-name">Admin</span>
+<span class="role-desc">Full access & control</span>
+</div>
+</div>
+<div class="auth-link">New student? <a onclick="showRegister()">Create account →</a></div>
+</div>
+</div>
+
+<!-- STUDENT LOGIN -->
+<div id="studentLogin" class="auth-wrap hidden">
+<div class="auth-bg"><div class="grid-bg"></div></div>
+<div class="auth-box">
+<div class="auth-brand"><div class="brand-orb">👤</div><div class="brand-txt"><h1>Student Login</h1><small>Access your dashboard</small></div></div>
+<div class="fld"><label>Email</label><input id="sEmail" placeholder="student@college.edu" value="student@college.edu"></div>
+<div class="fld"><label>Password</label><input type="password" id="sPass" placeholder="••••••••" value="student123"></div>
+<button class="btn-primary" id="sLoginBtn" onclick="doLogin('student')"><span>Sign In</span></button>
+<button class="btn-ghost" onclick="goBack()">← Back</button>
+</div>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div id="adminLogin" class="auth-wrap hidden">
+<div class="auth-bg"><div class="grid-bg"></div></div>
+<div class="auth-box">
+<div class="auth-brand"><div class="brand-orb">🔑</div><div class="brand-txt"><h1>Admin Login</h1><small>Full system access</small></div></div>
+<div class="fld"><label>Username</label><input id="aEmail" placeholder="admin" value="admin"></div>
+<div class="fld"><label>Password</label><input type="password" id="aPass" placeholder="••••" value="1234"></div>
+<button class="btn-primary" id="aLoginBtn" onclick="doLogin('admin')"><span>Sign In</span></button>
+<button class="btn-ghost" onclick="goBack()">← Back</button>
+</div>
+</div>
+
+<!-- REGISTER -->
+<div id="registerPage" class="auth-wrap hidden">
+<div class="auth-bg"><div class="grid-bg"></div></div>
+<div class="auth-box">
+<div class="auth-brand"><div class="brand-orb">✨</div><div class="brand-txt"><h1>Create Account</h1><small>Join as a student</small></div></div>
+<div class="fld"><label>Full Name</label><input id="rName" placeholder="Your full name"></div>
+<div class="fld"><label>Email</label><input id="rEmail" placeholder="your@email.com"></div>
+<div class="fld"><label>Password</label><input type="password" id="rPass" placeholder="Choose a password"></div>
+<button class="btn-primary" id="regBtn" onclick="doRegister()"><span>Create Account</span></button>
+<button class="btn-ghost" onclick="goBack()">← Back to Login</button>
+</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="app hidden">
+<div class="sidebar">
+<div class="sb-brand">
+<div class="sb-orb">🎓</div>
+<div class="sb-title">Internship Tracker<small id="roleLabel">Dashboard</small></div>
+</div>
+<div class="nav-section">Navigation</div>
+<button class="nav-btn active" onclick="showSection('tracker')"><span class="nav-ic">📊</span>Tracker</button>
+<button class="nav-btn" onclick="showSection('profile')"><span class="nav-ic">👤</span>My Profile</button>
+<button class="nav-btn" onclick="showSection('quiz')"><span class="nav-ic">🧠</span>Interview Quiz</button>
+<button class="nav-btn" onclick="showSection('notes')"><span class="nav-ic">📝</span>Notes</button>
+<button class="nav-btn" onclick="showSection('calendar')"><span class="nav-ic">📅</span>Calendar</button>
+<button class="nav-btn" onclick="showSection('notices')"><span class="nav-ic">📢</span>Notices</button>
+<div id="adminNav" class="hidden">
+<div class="nav-section" style="margin-top:12px">Admin</div>
+<button class="nav-btn" onclick="showSection('users')"><span class="nav-ic">👥</span>All Users</button>
+</div>
+<div class="sb-bottom">
+<div class="sb-user">
+<div class="sb-avatar" id="sbAvatar">?</div>
+<div><div class="sb-uname" id="sbName">User</div><div class="sb-urole" id="sbRole">role</div></div>
+</div>
+<button class="nav-btn" onclick="doLogout()"><span class="nav-ic">🚪</span>Logout</button>
+</div>
+</div>
+
+<div class="main">
+
+<!-- TRACKER -->
+<div id="tracker">
+<div class="ph">
+<div class="ph-left"><h2 id="trackerTitle">Internship Tracker</h2><p>Manage your internship journey</p></div>
+<span class="api-tag"><span class="api-dot"></span>Live Backend</span>
+</div>
+
+<div class="card" id="addForm">
+<div class="card-title">➕ Add New Internship</div>
+<div class="form-row">
+<div class="fg"><label>Internship Name</label><input id="iname" placeholder="e.g. Software Engineer Intern"></div>
+<div class="fg"><label>Company</label><input id="icompany" placeholder="e.g. Google, TCS, Infosys"></div>
+<div class="fg"><label>Start Date</label><input type="date" id="istart"></div>
+<div class="fg"><label>End Date</label><input type="date" id="iend"></div>
+<div class="fg"><label>Status</label>
+<select id="istatus"><option>Ongoing</option><option>Completed</option></select>
+</div>
+</div>
+<button class="btn-add" id="addBtn" onclick="addInternship()">＋ Add Internship</button>
+</div>
+
+<div class="stats">
+<div class="stat blue"><div class="stat-lbl">Total</div><div class="stat-val" id="totalCount">—</div><div class="stat-change">All internships</div></div>
+<div class="stat green"><div class="stat-lbl">Completed</div><div class="stat-val" id="completedCount">—</div><div class="stat-change">Finished</div></div>
+<div class="stat orange"><div class="stat-lbl">Ongoing</div><div class="stat-val" id="ongoingCount">—</div><div class="stat-change">In progress</div></div>
+</div>
+
+<div class="card">
+<div class="ph" style="margin-bottom:16px">
+<div class="ph-left"><h3 style="font-family:'Playfair Display',serif;font-size:20px">Internship List</h3></div>
+<button onclick="exportCSV()" style="padding:8px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text2);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">📂 Export CSV</button>
+</div>
+<div class="search-row">
+<div class="search-box"><input id="searchBox" placeholder="Search by name or company..." oninput="renderTable()"></div>
+<select id="filterStatus" onchange="renderTable()" style="padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none">
+<option value="all">All Status</option>
+<option value="Ongoing">Ongoing</option>
+<option value="Completed">Completed</option>
+</select>
+</div>
+<div class="tbl-wrap">
+<table><thead><tr><th>Name</th><th>Company</th><th>Start</th><th>End</th><th>Status</th><th>Action</th></tr></thead>
+<tbody id="tableBody"><tr class="empty-row"><td colspan="6">Loading...</td></tr></tbody>
+</table>
+</div>
+</div>
+</div>
+
+<!-- PROFILE -->
+<div id="profile" class="hidden">
+<div class="ph"><div class="ph-left"><h2>My Profile</h2><p>Your academic & professional details</p></div></div>
+<div class="card">
+<div class="prof-layout">
+<div class="prof-photo">
+<div id="avatarPH" class="avatar-placeholder" onclick="document.getElementById('pphoto').click()">😊</div>
+<img id="profileImg" class="avatar-ring" style="display:none">
+<input type="file" id="pphoto" accept="image/*" style="display:none" onchange="previewPhoto()">
+<div style="font-size:11px;color:var(--text3);margin-top:4px;cursor:pointer" onclick="document.getElementById('pphoto').click()">Click to change</div>
+</div>
+<div>
+<div class="form-row">
+<div class="fg"><label>Full Name</label><input id="pname" placeholder="Your name"></div>
+<div class="fg"><label>Email</label><input id="pemail" placeholder="your@email.com"></div>
+<div class="fg"><label>College</label><input id="pcollege" placeholder="College name"></div>
+<div class="fg"><label>Branch</label><input id="pbranch" placeholder="e.g. CSE, ECE"></div>
+<div class="fg"><label>Year</label><input id="pyear" placeholder="e.g. 3rd Year"></div>
+<div class="fg"><label>Skills</label><input id="pskills" placeholder="Python, React, SQL..."></div>
+<div class="fg span2"><label>Resume (filename)</label><input type="file" id="presume"></div>
+</div>
+<button class="btn-add" id="saveProfileBtn" onclick="saveProfile()">💾 Save Profile</button>
+</div>
+</div>
+</div>
+<div id="profileResult"></div>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz" class="hidden">
+<div class="ph"><div class="ph-left"><h2>Interview Quiz</h2><p>Prepare for your internship interviews</p></div></div>
+<div class="q-filters">
+<input type="text" id="qSearch" placeholder="Search questions..." oninput="filterQuiz()">
+<select id="qCat" onchange="filterQuiz()">
+<option value="all">All Categories</option>
+<option value="ML">Machine Learning</option>
+<option value="Web">Web Dev</option>
+<option value="Programming">Programming</option>
+<option value="Database">Database</option>
+<option value="Cloud">Cloud & DevOps</option>
+<option value="General">HR / General</option>
+</select>
+</div>
+<div id="quizList"></div>
+<div class="daily-box">
+<h3>⭐ Daily Question</h3>
+<div id="dailyQ"></div>
+</div>
+<div class="card">
+<div class="card-title">📈 Progress</div>
+<div class="prog-wrap">
+<div class="prog-label"><span>Questions marked as learned</span><span id="progText">0 / 50</span></div>
+<progress id="progBar" value="0" max="50"></progress>
+</div>
+</div>
+</div>
+
+<!-- NOTES -->
+<div id="notes" class="hidden">
+<div class="ph"><div class="ph-left"><h2>Internship Notes</h2><p>Jot down ideas, learnings, and observations</p></div></div>
+<div class="card">
+<div class="card-title">✏️ Write Notes</div>
+<div class="fg"><textarea id="notesArea" placeholder="Start typing your notes..."></textarea></div>
+<button class="btn-add" id="saveNotesBtn" onclick="saveNotes()">💾 Save Notes</button>
+<div class="divider"></div>
+<div class="card-title" style="margin-bottom:12px">📄 Saved Notes</div>
+<div id="notesDisplay" class="notice-area" style="background:var(--surface2);border-color:var(--border)">Nothing saved yet.</div>
+</div>
+</div>
+
+<!-- CALENDAR -->
+<div id="calendar" class="hidden">
+<div class="ph"><div class="ph-left"><h2>Calendar</h2><p>Track your important internship dates</p></div></div>
+<div class="card">
+<div class="card-title">📅 Important Dates</div>
+<div class="cal-grid">
+<div class="fg"><label>Internship Start</label><input type="date" id="cstart"></div>
+<div class="fg"><label>Internship End</label><input type="date" id="cend"></div>
+<div class="fg"><label>Interview Date</label><input type="date" id="cinterview"></div>
+</div>
+<button class="btn-add" id="saveCalBtn" onclick="saveCalendar()">📅 Save Dates</button>
+<div id="calResult" class="cal-result hidden"></div>
+</div>
+</div>
+
+<!-- NOTICES -->
+<div id="notices" class="hidden">
+<div class="ph"><div class="ph-left"><h2>Notice Board</h2><p>Admin announcements and instructions</p></div></div>
+<div class="card">
+<div id="adminWriteArea">
+<div class="card-title">📢 Post Notice</div>
+<div class="fg"><textarea id="adminMsg" placeholder="Write instruction for all students..."></textarea></div>
+<button class="btn-add" id="saveNoticeBtn" onclick="saveNotice()">📢 Post Notice</button>
+<div class="divider"></div>
+</div>
+<div class="card-title" style="margin-bottom:12px">📌 Current Notice</div>
+<div id="noticeDisplay" class="notice-area">Loading...</div>
+</div>
+</div>
+
+<!-- USERS (Admin only) -->
+<div id="users" class="hidden">
+<div class="ph"><div class="ph-left"><h2>All Users</h2><p>Registered students and admins</p></div></div>
+<div class="card">
+<div class="tbl-wrap">
+<table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead>
+<tbody id="usersTable"><tr class="empty-row"><td colspan="4">Loading...</td></tr></tbody>
+</table>
+</div>
+</div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<script>
+// ── Config ────────────────────────────────────────────────
+const API = '';  // same origin — server serves frontend too
+let token = localStorage.getItem('it_token') || '';
+let currentUser = JSON.parse(localStorage.getItem('it_user') || 'null');
+let internships = [];
+let progCount = 0;
+
+// ── Fetch helpers ─────────────────────────────────────────
+async function api(method, path, body) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (token) opts.headers['Authorization'] = `Bearer ${token}`;
+  if (body)  opts.body = JSON.stringify(body);
+  try {
+    const r = await fetch(API + path, opts);
+    const d = await r.json();
+    return { ok: r.ok, status: r.status, data: d };
+  } catch {
+    return { ok: false, data: { error: 'Network error — is server running?' } };
+  }
+}
+
+// ── Toast ─────────────────────────────────────────────────
+function toast(msg, type = 'info') {
+  const icons = { success: '✓', error: '✕', info: 'ℹ' };
+  const el = document.createElement('div');
+  el.className = `toast-item toast-${type}`;
+  el.innerHTML = `<span>${icons[type]}</span>${msg}`;
+  document.getElementById('toast').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ── Loading state ─────────────────────────────────────────
+function setLoading(btnId, loading) {
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  if (loading) { btn.disabled = true; btn.innerHTML = '<span class="loader"></span>'; }
+  else { btn.disabled = false; }
+}
+
+// ── Init ──────────────────────────────────────────────────
+window.onload = async function() {
+  await new Promise(r => setTimeout(r, 600));
+  document.getElementById('pageLoader').classList.add('hidden');
+  if (token && currentUser) {
+    bootDashboard();
+  } else {
+    document.getElementById('rolePage').classList.remove('hidden');
+  }
+};
+
+// ── Auth ──────────────────────────────────────────────────
+function showStudentLogin() { swap('rolePage', 'studentLogin') }
+function showAdminLogin()   { swap('rolePage', 'adminLogin') }
+function showRegister()     { swap('rolePage', 'registerPage') }
+function goBack()           { ['studentLogin','adminLogin','registerPage'].forEach(h); show('rolePage') }
+
+function swap(from, to) { hide(from); show(to) }
+function show(id) { document.getElementById(id).classList.remove('hidden') }
+function hide(id) { document.getElementById(id).classList.add('hidden') }
+
+async function doLogin(type) {
+  const email    = document.getElementById(type === 'student' ? 'sEmail' : 'aEmail').value;
+  const password = document.getElementById(type === 'student' ? 'sPass'  : 'aPass').value;
+  const btnId    = type === 'student' ? 'sLoginBtn' : 'aLoginBtn';
+  if (!email || !password) { toast('Fill all fields', 'error'); return; }
+  setLoading(btnId, true);
+  const res = await api('POST', '/api/auth/login', { email, password });
+  if (res.ok) {
+    token = res.data.token;
+    currentUser = res.data.user;
+    localStorage.setItem('it_token', token);
+    localStorage.setItem('it_user', JSON.stringify(currentUser));
+    bootDashboard();
+  } else {
+    toast(res.data.error || 'Login failed', 'error');
+    document.getElementById(btnId).innerHTML = '<span>Sign In</span>';
+    document.getElementById(btnId).disabled = false;
+  }
+}
+
+async function doRegister() {
+  const name = document.getElementById('rName').value;
+  const email = document.getElementById('rEmail').value;
+  const password = document.getElementById('rPass').value;
+  if (!name || !email || !password) { toast('Fill all fields', 'error'); return; }
+  setLoading('regBtn', true);
+  const res = await api('POST', '/api/auth/register', { name, email, password });
+  if (res.ok) {
+    token = res.data.token;
+    currentUser = res.data.user;
+    localStorage.setItem('it_token', token);
+    localStorage.setItem('it_user', JSON.stringify(currentUser));
+    toast('Account created!', 'success');
+    bootDashboard();
+  } else {
+    toast(res.data.error || 'Registration failed', 'error');
+    document.getElementById('regBtn').innerHTML = '<span>Create Account</span>';
+    document.getElementById('regBtn').disabled = false;
+  }
+}
+
+function doLogout() {
+  token = '';
+  currentUser = null;
+  localStorage.removeItem('it_token');
+  localStorage.removeItem('it_user');
+  location.reload();
+}
+
+// ── Boot Dashboard ────────────────────────────────────────
+function bootDashboard() {
+  ['rolePage','studentLogin','adminLogin','registerPage'].forEach(hide);
+  show('dashboard');
+
+  document.getElementById('sbName').textContent = currentUser.name || currentUser.email;
+  document.getElementById('sbRole').textContent = currentUser.role;
+  document.getElementById('sbAvatar').textContent = (currentUser.name || 'U')[0].toUpperCase();
+  document.getElementById('roleLabel').textContent = currentUser.role === 'admin' ? 'Admin Panel' : 'Student Dashboard';
+
+  if (currentUser.role === 'admin') {
+    document.getElementById('adminNav').classList.remove('hidden');
+    document.getElementById('trackerTitle').textContent = 'All Internships';
+    document.getElementById('adminWriteArea').style.display = 'block';
+  } else {
+    document.getElementById('addForm').classList.remove('hidden');
+    document.getElementById('adminWriteArea').style.display = 'none';
+    document.getElementById('trackerTitle').textContent = 'My Internships';
+  }
+
+  if (currentUser.role === 'student') {
+    document.getElementById('addForm').style.display = 'block';
+    document.getElementById('adminWriteArea').style.display = 'none';
+  } else {
+    document.getElementById('addForm').style.display = 'block';
+    document.getElementById('adminWriteArea').style.display = 'block';
+  }
+
+  loadStats();
+  loadInternships();
+  loadProfile();
+  loadNotes();
+  loadCalendar();
+  loadNotice();
+  buildQuiz();
+  showDailyQ();
+
+  if (currentUser.role !== 'admin') {
+    document.getElementById('adminWriteArea').style.display = 'none';
+  }
+}
+
+function showSection(s) {
+  ['tracker','profile','quiz','notes','calendar','notices','users'].forEach(x => document.getElementById(x).classList.add('hidden'));
+  document.getElementById(s).classList.remove('hidden');
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.classList.remove('active');
+    if (b.getAttribute('onclick') && b.getAttribute('onclick').includes(`'${s}'`)) b.classList.add('active');
+  });
+  if (s === 'users') loadUsers();
+  if (s === 'notices') loadNotice();
+}
+
+// ── Stats ─────────────────────────────────────────────────
+async function loadStats() {
+  const r = await api('GET', '/api/stats');
+  if (r.ok) {
+    document.getElementById('totalCount').textContent = r.data.total;
+    document.getElementById('completedCount').textContent = r.data.completed;
+    document.getElementById('ongoingCount').textContent = r.data.ongoing;
+  }
+}
+
+// ── Internships ───────────────────────────────────────────
+async function loadInternships() {
+  const r = await api('GET', '/api/internships');
+  if (r.ok) { internships = r.data; renderTable(); }
+  else toast('Failed to load internships', 'error');
+}
+
+async function addInternship() {
+  const name    = document.getElementById('iname').value.trim();
+  const company = document.getElementById('icompany').value.trim();
+  const start   = document.getElementById('istart').value;
+  const end     = document.getElementById('iend').value;
+  const status  = document.getElementById('istatus').value;
+  if (!name || !company) { toast('Name and company are required', 'error'); return; }
+  setLoading('addBtn', true);
+  const r = await api('POST', '/api/internships', { name, company, start, end, status });
+  if (r.ok) {
+    internships.push(r.data);
+    renderTable();
+    loadStats();
+    toast('Internship added ✓', 'success');
+    ['iname','icompany','istart','iend'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('istatus').value = 'Ongoing';
+  } else toast(r.data.error || 'Failed to add', 'error');
+  document.getElementById('addBtn').innerHTML = '＋ Add Internship';
+  document.getElementById('addBtn').disabled = false;
+}
+
+async function deleteInternship(id) {
+  if (!confirm('Delete this internship?')) return;
+  const r = await api('DELETE', `/api/internships/${id}`);
+  if (r.ok) {
+    internships = internships.filter(i => i.id !== id);
+    renderTable(); loadStats();
+    toast('Deleted', 'success');
+  } else toast(r.data.error || 'Delete failed', 'error');
+}
+
+function editInternship(id) {
+  const item = internships.find(i => i.id === id);
+  if (!item) return;
+  document.getElementById('iname').value    = item.name;
+  document.getElementById('icompany').value = item.company;
+  document.getElementById('istart').value   = item.start;
+  document.getElementById('iend').value     = item.end;
+  document.getElementById('istatus').value  = item.status;
+  deleteInternship(id);
+  showSection('tracker');
+  document.getElementById('iname').focus();
+  toast('Edit mode — modify and re-add', 'info');
+}
+
+function renderTable() {
+  const q  = (document.getElementById('searchBox').value || '').toLowerCase();
+  const sf = document.getElementById('filterStatus').value;
+  const list = internships.filter(i => {
+    const match = i.name.toLowerCase().includes(q) || i.company.toLowerCase().includes(q);
+    const status = sf === 'all' || i.status === sf;
+    return match && status;
+  });
+  const tb = document.getElementById('tableBody');
+  if (!list.length) {
+    tb.innerHTML = `<tr class="empty-row"><td colspan="6">No internships found</td></tr>`;
+    return;
+  }
+  tb.innerHTML = list.map(item => `
+    <tr>
+      <td><b>${item.name}</b></td>
+      <td>${item.company}</td>
+      <td>${item.start || '—'}</td>
+      <td>${item.end   || '—'}</td>
+      <td>${item.status === 'Completed' ? '<span class="badge badge-green">✓ Completed</span>' : '<span class="badge badge-orange">⏳ Ongoing</span>'}</td>
+      <td>${currentUser.role === 'admin'
+        ? `<button class="btn-sm btn-edit" onclick="editInternship('${item.id}')">Edit</button><button class="btn-sm btn-del" onclick="deleteInternship('${item.id}')">Delete</button>`
+        : `<span class="view-only">View Only</span>`}</td>
+    </tr>`).join('');
+}
+
+function exportCSV() {
+  let csv = 'Name,Company,Start,End,Status\n';
+  internships.forEach(i => { csv += `${i.name},${i.company},${i.start},${i.end},${i.status}\n`; });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv])), download: 'internships.csv' });
+  a.click();
+}
+
+// ── Profile ───────────────────────────────────────────────
+async function loadProfile() {
+  const r = await api('GET', '/api/profile');
+  if (r.ok && r.data.name) {
+    const p = r.data;
+    ['name','email','college','branch','year','skills'].forEach(f => {
+      const el = document.getElementById('p' + f);
+      if (el) el.value = p[f] || '';
+    });
+    if (p.photoURL) {
+      document.getElementById('profileImg').src = p.photoURL;
+      document.getElementById('profileImg').style.display = 'block';
+      document.getElementById('avatarPH').style.display = 'none';
+    }
+    renderProfileSummary(p);
+  }
+}
+
+async function saveProfile() {
+  const p = {};
+  ['name','email','college','branch','year','skills'].forEach(f => {
+    p[f] = document.getElementById('p' + f).value;
+  });
+  const resume = document.getElementById('presume').files[0];
+  if (resume) p.resumeName = resume.name;
+  const img = document.getElementById('profileImg');
+  if (img.style.display !== 'none') p.photoURL = img.src;
+  setLoading('saveProfileBtn', true);
+  const r = await api('PUT', '/api/profile', p);
+  if (r.ok) { toast('Profile saved ✓', 'success'); renderProfileSummary(r.data); }
+  else toast('Failed to save profile', 'error');
+  document.getElementById('saveProfileBtn').innerHTML = '💾 Save Profile';
+  document.getElementById('saveProfileBtn').disabled = false;
+}
+
+function previewPhoto() {
+  const file = document.getElementById('pphoto').files[0];
+  if (file) {
+    const url = URL.createObjectURL(file);
+    document.getElementById('profileImg').src = url;
+    document.getElementById('profileImg').style.display = 'block';
+    document.getElementById('avatarPH').style.display = 'none';
+  }
+}
+
+function renderProfileSummary(p) {
+  document.getElementById('profileResult').innerHTML = `
+  <div class="card" style="margin-top:0">
+  <div class="card-title">Profile Summary</div>
+  <div class="tbl-wrap"><table><thead><tr>
+  <th>Name</th><th>College</th><th>Branch</th><th>Year</th><th>Email</th><th>Skills</th><th>Resume</th>
+  </tr></thead><tbody><tr>
+  <td>${p.name||'—'}</td><td>${p.college||'—'}</td><td>${p.branch||'—'}</td>
+  <td>${p.year||'—'}</td><td>${p.email||'—'}</td><td>${p.skills||'—'}</td>
+  <td>${p.resumeName ? '📄 '+p.resumeName : '—'}</td>
+  </tr></tbody></table></div></div>`;
+}
+
+// ── Notes ─────────────────────────────────────────────────
+async function loadNotes() {
+  const r = await api('GET', '/api/notes');
+  if (r.ok && r.data.length) {
+    const content = r.data[0].content;
+    document.getElementById('notesArea').value = content;
+    document.getElementById('notesDisplay').textContent = content || 'Nothing saved yet.';
+  }
+}
+
+async function saveNotes() {
+  const content = document.getElementById('notesArea').value;
+  setLoading('saveNotesBtn', true);
+  const r = await api('POST', '/api/notes', { content });
+  if (r.ok) {
+    toast('Notes saved ✓', 'success');
+    document.getElementById('notesDisplay').textContent = content;
+  } else toast('Failed to save notes', 'error');
+  document.getElementById('saveNotesBtn').innerHTML = '💾 Save Notes';
+  document.getElementById('saveNotesBtn').disabled = false;
+}
+
+// ── Calendar ──────────────────────────────────────────────
+async function loadCalendar() {
+  const r = await api('GET', '/api/calendar');
+  if (r.ok && r.data.start) {
+    document.getElementById('cstart').value     = r.data.start || '';
+    document.getElementById('cend').value       = r.data.end   || '';
+    document.getElementById('cinterview').value = r.data.interview || '';
+  }
+}
+
+async function saveCalendar() {
+  const data = {
+    start:     document.getElementById('cstart').value,
+    end:       document.getElementById('cend').value,
+    interview: document.getElementById('cinterview').value,
+  };
+  setLoading('saveCalBtn', true);
+  const r = await api('POST', '/api/calendar', data);
+  if (r.ok) {
+    toast('Dates saved ✓', 'success');
+    const el = document.getElementById('calResult');
+    el.classList.remove('hidden');
+    el.innerHTML = `📅 Start: <b>${data.start||'—'}</b> &nbsp;|&nbsp; 🏁 End: <b>${data.end||'—'}</b> &nbsp;|&nbsp; 🎯 Interview: <b>${data.interview||'—'}</b>`;
+  } else toast('Failed to save', 'error');
+  document.getElementById('saveCalBtn').innerHTML = '📅 Save Dates';
+  document.getElementById('saveCalBtn').disabled = false;
+}
+
+// ── Notices ───────────────────────────────────────────────
+async function loadNotice() {
+  const r = await api('GET', '/api/notices');
+  if (r.ok) {
+    const txt = r.data.notice || 'No notices yet.';
+    document.getElementById('noticeDisplay').textContent = txt;
+    if (currentUser.role === 'admin') document.getElementById('adminMsg').value = txt;
+  }
+}
+
+async function saveNotice() {
+  const notice = document.getElementById('adminMsg').value;
+  setLoading('saveNoticeBtn', true);
+  const r = await api('POST', '/api/notices', { notice });
+  if (r.ok) { toast('Notice posted ✓', 'success'); document.getElementById('noticeDisplay').textContent = notice; }
+  else toast(r.data.error || 'Failed', 'error');
+  document.getElementById('saveNoticeBtn').innerHTML = '📢 Post Notice';
+  document.getElementById('saveNoticeBtn').disabled = false;
+}
+
+// ── Users (admin) ─────────────────────────────────────────
+async function loadUsers() {
+  const r = await api('GET', '/api/admin/users');
+  if (!r.ok) { toast('Access denied', 'error'); return; }
+  const tb = document.getElementById('usersTable');
+  if (!r.data.length) { tb.innerHTML = `<tr class="empty-row"><td colspan="4">No users</td></tr>`; return; }
+  tb.innerHTML = r.data.map(u => `
+    <tr>
+      <td><b>${u.name||'—'}</b></td>
+      <td>${u.email}</td>
+      <td><span class="badge ${u.role==='admin'?'badge-orange':'badge-green'}">${u.role}</span></td>
+      <td>${u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'}</td>
+    </tr>`).join('');
+}
+
+// ── Quiz ──────────────────────────────────────────────────
+const questions = [
+  {cat:'ML',q:'What is Machine Learning?',a:'A branch of AI where systems learn patterns from data and improve automatically without explicit programming.'},
+  {cat:'ML',q:'What is Supervised Learning?',a:'Training models using labeled datasets where inputs and expected outputs are both provided.'},
+  {cat:'ML',q:'What is Unsupervised Learning?',a:'Identifying patterns in unlabeled data without predefined output labels.'},
+  {cat:'ML',q:'What is Overfitting?',a:"When a model learns training data too precisely and fails to generalize on new, unseen data."},
+  {cat:'ML',q:'What is Underfitting?',a:'When a model is too simple to capture the underlying patterns in the data.'},
+  {cat:'ML',q:'What is a Neural Network?',a:'A machine learning model inspired by the human brain, composed of layers of interconnected nodes.'},
+  {cat:'ML',q:'What is Deep Learning?',a:'A subset of ML that uses multi-layered neural networks to learn complex patterns.'},
+  {cat:'ML',q:'What is data preprocessing?',a:'Cleaning and transforming raw data into a suitable format for ML models.'},
+  {cat:'Web',q:'Difference between HTML, CSS, and JavaScript?',a:'HTML structures content, CSS styles it, and JavaScript adds interactivity.'},
+  {cat:'Web',q:'What is an API?',a:'An Application Programming Interface that allows communication between software systems.'},
+  {cat:'Web',q:'What is REST API?',a:'A web service architecture using HTTP methods (GET, POST, PUT, DELETE) to interact with resources.'},
+  {cat:'Web',q:'Difference between GET and POST?',a:'GET retrieves data; POST sends data to be processed by the server.'},
+  {cat:'Web',q:'What is the DOM?',a:'The Document Object Model represents HTML as a tree of objects that JavaScript can manipulate.'},
+  {cat:'Web',q:'What is responsive web design?',a:'Design approach that makes websites adapt gracefully to different screen sizes.'},
+  {cat:'Programming',q:'What is Git?',a:'A distributed version control system to track changes in source code over time.'},
+  {cat:'Programming',q:'What is OOP?',a:'Object-Oriented Programming — a paradigm organizing code into objects with data and behavior.'},
+  {cat:'Programming',q:'What are the 4 pillars of OOP?',a:'Encapsulation, Inheritance, Polymorphism, and Abstraction.'},
+  {cat:'Programming',q:'What is recursion?',a:'A function that calls itself to solve a problem by breaking it into smaller subproblems.'},
+  {cat:'Programming',q:'What is Big-O notation?',a:'A way to describe algorithm efficiency in terms of time or space as input size grows.'},
+  {cat:'Programming',q:'What is a stack vs a queue?',a:'Stack is LIFO (Last In First Out); Queue is FIFO (First In First Out).'},
+  {cat:'Programming',q:'What is JSON?',a:'JavaScript Object Notation — a lightweight, human-readable data interchange format.'},
+  {cat:'Programming',q:'What is unit testing?',a:'Testing individual components or functions of a codebase in isolation.'},
+  {cat:'Programming',q:'What is Agile?',a:'A software development methodology focused on iterative delivery and collaboration.'},
+  {cat:'Database',q:'What is SQL?',a:'Structured Query Language — used to manage and query relational databases.'},
+  {cat:'Database',q:'Difference between SQL and NoSQL?',a:'SQL uses structured tables; NoSQL uses flexible structures like documents, graphs, or key-value pairs.'},
+  {cat:'Database',q:'What is a Primary Key?',a:'A unique identifier for each record in a database table.'},
+  {cat:'Database',q:'What is indexing?',a:'A technique to speed up database queries by creating lookup structures on columns.'},
+  {cat:'Cloud',q:'What is cloud computing?',a:'Delivering computing services (servers, storage, databases) over the internet on-demand.'},
+  {cat:'Cloud',q:'What is Docker?',a:'A platform that packages applications and their dependencies into portable containers.'},
+  {cat:'Cloud',q:'What is Kubernetes?',a:'An open-source system for automating deployment, scaling, and management of containerized apps.'},
+  {cat:'Cloud',q:'What is DevOps?',a:'A culture and practice that combines software development and IT operations for faster delivery.'},
+  {cat:'Cloud',q:'What is AWS?',a:'Amazon Web Services — a leading cloud platform offering compute, storage, AI, and more.'},
+  {cat:'General',q:'Why do you want this internship?',a:'Express genuine interest: learning, contributing to real projects, growing skills in the domain.'},
+  {cat:'General',q:'Tell me about yourself.',a:'Give a structured answer: background, skills, achievements, and what you bring to this role.'},
+  {cat:'General',q:'What are your strengths?',a:'Focus on relevant strengths with examples — problem-solving, communication, adaptability.'},
+  {cat:'General',q:'Where do you see yourself in 5 years?',a:'Aim for growth aligned with the company — leadership, expertise, or entrepreneurship.'},
+  {cat:'General',q:'How do you handle pressure?',a:'Prioritize tasks, break problems down, stay calm, and seek help when needed.'},
+];
+
+const learned = new Set(JSON.parse(localStorage.getItem('learned') || '[]'));
+
+function buildQuiz() {
+  renderQuizList();
+  showDailyQ();
+  updateProgress();
+}
+
+function renderQuizList() {
+  const kw  = (document.getElementById('qSearch')?.value || '').toLowerCase();
+  const cat = document.getElementById('qCat')?.value || 'all';
+  const filtered = questions.filter(q => {
+    const matchCat = cat === 'all' || q.cat === cat;
+    const matchKw  = !kw || q.q.toLowerCase().includes(kw) || q.a.toLowerCase().includes(kw);
+    return matchCat && matchKw;
+  });
+  const el = document.getElementById('quizList');
+  if (!el) return;
+  el.innerHTML = filtered.map((q, i) => `
+    <div class="q-card" data-cat="${q.cat}" id="qcard-${i}">
+      <div class="q-meta">Q${i+1} · ${q.cat}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="q-ans hidden" id="qans-${i}">${q.a}</div>
+      <div class="q-btns">
+        <button class="qb qb-show" onclick="toggleAns('qans-${i}',this)">Show Answer</button>
+        <button class="qb qb-mark ${learned.has(q.q)?'done':''}" onclick="markLearned('${q.q.replace(/'/g,"\\'")}',this)">${learned.has(q.q)?'✓ Learned':'Mark Learned'}</button>
+      </div>
+    </div>`).join('');
+}
+
+function toggleAns(id, btn) {
+  const el = document.getElementById(id);
+  el.classList.toggle('hidden');
+  btn.textContent = el.classList.contains('hidden') ? 'Show Answer' : 'Hide Answer';
+}
+
+function markLearned(q, btn) {
+  if (learned.has(q)) return;
+  learned.add(q);
+  localStorage.setItem('learned', JSON.stringify([...learned]));
+  btn.textContent = '✓ Learned';
+  btn.classList.add('done');
+  updateProgress();
+}
+
+function updateProgress() {
+  const count = Math.min(learned.size, 50);
+  document.getElementById('progBar').value = count;
+  document.getElementById('progText').textContent = `${count} / 50`;
+}
+
+function filterQuiz() { renderQuizList() }
+
+function showDailyQ() {
+  const q = questions[Math.floor(Math.random() * questions.length)];
+  const el = document.getElementById('dailyQ');
+  if (el) el.innerHTML = `<div class="daily-q">${q.q}</div><div class="daily-a">${q.a}</div>`;
+}
+</script>
+</body>
+</html>
